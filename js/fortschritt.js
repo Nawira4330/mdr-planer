@@ -29,6 +29,13 @@ const TYPE_META = {
 // (lokale Zeit, kein Zeitzonen-Suffix).
 const CHANGELOG = [
   {
+    date: '2026-12-14T18:00', type: 'update', title: 'Zuchtplaner-Vorlagen: erlaubte Rassen bei Rasselos',
+    points: [
+      'In den Einstellungen der Pferdedatenbank lässt sich bei einer Vorlage jetzt angeben, welche Rassen im Mix eines Rasselosen vorkommen dürfen (erscheint, wenn "Rasselos" auf ✓ steht)',
+      'Bugfix: kam keine der erlaubten Rassen unter den Kandidaten vor, wurden fälschlich alle Rasselosen angezeigt',
+    ],
+  },
+  {
     date: '2026-12-14T17:00', type: 'feature', title: 'Zuchtplaner: Farbwünsche mit "und/oder"',
     points: [
       'Neue vierte Stufe bei den Farbwünschen (3. Klick, ±): der Kandidat braucht mindestens eine der so markierten Farben - z. B. Silver oder Champagne oder beides',

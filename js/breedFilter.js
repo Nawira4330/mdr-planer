@@ -210,7 +210,8 @@ function createBreedFilter(rootEl, { onChange, initialSelection, bulkButtons = f
     setHorses(horses) {
       const kept = keepUnavailable ? [...selected, ...excluded] : [];
       breeds = [...new Set([...(horses || []).map((h) => h.breed).filter(Boolean), ...kept])].sort((a, b) => a.localeCompare(b, 'de'));
-      mixBreeds = [...new Set((horses || []).filter((h) => h.breed === RASSELOS_LABEL).flatMap(rasselosMixBreeds))]
+      const keptMix = keepUnavailable ? [...allowedMix] : [];
+      mixBreeds = [...new Set([...(horses || []).filter((h) => h.breed === RASSELOS_LABEL).flatMap(rasselosMixBreeds), ...keptMix])]
         .sort((a, b) => a.localeCompare(b, 'de'));
       allowedMix = new Set([...allowedMix].filter((m) => mixBreeds.includes(m)));
       if (!initialized) {
@@ -243,6 +244,7 @@ function createBreedFilter(rootEl, { onChange, initialSelection, bulkButtons = f
       breeds = [...new Set([...breeds, ...selected, ...excluded])].sort((a, b) => a.localeCompare(b, 'de'));
       rasselosThreshold = threshold || '';
       allowedMix = new Set(mix || []);
+      mixBreeds = [...new Set([...mixBreeds, ...allowedMix])].sort((a, b) => a.localeCompare(b, 'de'));
       initialized = true;
       render();
     },
