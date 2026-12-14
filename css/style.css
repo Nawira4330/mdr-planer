@@ -339,6 +339,8 @@ label {
 .checkdrop-tristate[data-state="include"] .tristate-box::before { content: '✓'; }
 .checkdrop-tristate[data-state="exclude"] .tristate-box { background: var(--danger); border-color: var(--danger); }
 .checkdrop-tristate[data-state="exclude"] .tristate-box::before { content: '✕'; }
+.checkdrop-tristate[data-state="any"] .tristate-box { background: var(--info); border-color: var(--info); }
+.checkdrop-tristate[data-state="any"] .tristate-box::before { content: '±'; }
 .checkdrop-tristate { user-select: none; }
 .checkdrop-bulk { display: flex; gap: 0.3rem; padding: 0.2rem 0.3rem; }
 .checkdrop-bulk .btn { padding: 0.2rem 0.5rem; font-size: 0.8rem; }

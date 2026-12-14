@@ -272,7 +272,7 @@ function wireFarbwunschDropdown() {
   const root = document.querySelector('#farbwunsch-drop');
   const toggle = root.querySelector('.checkdrop-toggle');
   const panel = root.querySelector('.checkdrop-panel');
-  panel.innerHTML = '<div class="checkdrop-empty">Klick = gewünscht, zweiter Klick = ausschließen</div>' +
+  panel.innerHTML = '<div class="checkdrop-empty">Klick: ✓ muss, ✕ ausschließen, ± und/oder (mindestens eine der ±-Farben), dann wieder neutral</div>' +
     COLOR_WISH_OPTIONS.map((o) => `
     <div class="checkdrop-item checkdrop-tristate" data-value="${escapeHtml(o.label)}" data-state="neutral" role="button" tabindex="0">
       <span class="tristate-box"></span><span>${escapeHtml(o.label)}</span>
@@ -307,21 +307,27 @@ function wireFarbwunschDropdown() {
 
 function updateFarbwunschLabel() {
   const wanted = selectedFarbwuensche().length;
+  const either = selectedFarbalternativen().length;
   const excluded = selectedFarbausschluesse().length;
   const parts = [];
   if (wanted) parts.push(`${wanted} gewünscht`);
+  if (either) parts.push(`${either} und/oder`);
   if (excluded) parts.push(`${excluded} ausgeschlossen`);
   document.querySelector('#farbwunsch-drop .checkdrop-toggle').textContent = parts.length ? parts.join(', ') : 'Alle';
 }
 
-// Neutral -> gewünscht -> ausgeschlossen -> neutral.
-const TRISTATE_CYCLE = { neutral: 'include', include: 'exclude', exclude: 'neutral' };
+// Neutral -> gewünscht (muss) -> ausgeschlossen -> und/oder -> neutral.
+// "und/oder": der Kandidat braucht mindestens EINE der so markierten Farben.
+const TRISTATE_CYCLE = { neutral: 'include', include: 'exclude', exclude: 'any', any: 'neutral' };
 
 function farbwunschValuesByState(state) {
   return [...document.querySelectorAll(`#farbwunsch-drop .checkdrop-tristate[data-state="${state}"]`)].map((el) => el.dataset.value);
 }
 function selectedFarbwuensche() {
   return farbwunschValuesByState('include');
+}
+function selectedFarbalternativen() {
+  return farbwunschValuesByState('any');
 }
 function selectedFarbausschluesse() {
   return farbwunschValuesByState('exclude');
@@ -884,7 +890,7 @@ async function renderBestMatches() {
   // Kandidaten weiterhin "stallion" (auch wenn er hier tatsächlich eine
   // Stute ist), siehe candidateCardHtml unten.
   const { total, candidateCount, top } = rankStallions(primary, filteredCandidates, {
-    schwerpunkt, sortMode, farbwuensche: selectedFarbwuensche(), farbausschluesse: selectedFarbausschluesse(), empiricalDeviations, flaxenLookup, flaxenChildrenByName,
+    schwerpunkt, sortMode, farbwuensche: selectedFarbwuensche(), farbausschluesse: selectedFarbausschluesse(), farbalternativen: selectedFarbalternativen(), empiricalDeviations, flaxenLookup, flaxenChildrenByName,
     comboSecond, comboWeight,
   });
 

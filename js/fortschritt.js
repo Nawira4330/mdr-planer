@@ -29,6 +29,13 @@ const TYPE_META = {
 // (lokale Zeit, kein Zeitzonen-Suffix).
 const CHANGELOG = [
   {
+    date: '2026-12-14T17:00', type: 'feature', title: 'Zuchtplaner: Farbwünsche mit "und/oder"',
+    points: [
+      'Neue vierte Stufe bei den Farbwünschen (3. Klick, ±): der Kandidat braucht mindestens eine der so markierten Farben - z. B. Silver oder Champagne oder beides',
+      'Die anderen Stufen bleiben: ✓ muss die Farbe haben, ✕ darf sie nicht haben; alles lässt sich kombinieren und in Vorlagen speichern',
+    ],
+  },
+  {
     date: '2026-12-14T16:00', type: 'feature', title: 'Zuchtplaner: Farbwunsch "Scheckung"',
     points: [
       'Neuer Farbwunsch "Scheckung" - trifft auf Overo, Tobiano, Sabino, Splashed White oder Pinto zu, egal in welcher Kombination (2. Klick = ausschließen); auch in den Vorlagen wählbar',

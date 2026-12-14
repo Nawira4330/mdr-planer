@@ -10,7 +10,7 @@
 //   breeds: null (= Rasse des gewählten Pferds)
 //           | { include: [], exclude: [], rasselos: '', mix: [] },
 //   schwerpunkt, sortMode, comboSecond, comboWeight,
-//   farben: { include: [], exclude: [] }, tags: { include: [], exclude: [] },
+//   farben: { include: [], any: [], exclude: [] }, tags: { include: [], exclude: [] },
 //   owner: ''
 // }
 //
@@ -18,7 +18,7 @@
 
 const VORLAGE_STANDARD = {
   breeds: null, schwerpunkt: 'gp', sortMode: 'best', comboSecond: 'extpct', comboWeight: 50,
-  farben: { include: [], exclude: [] }, tags: { include: [], exclude: [] }, owner: '',
+  farben: { include: [], any: [], exclude: [] }, tags: { include: [], exclude: [] }, owner: '',
 };
 
 let vorlagen = [];
@@ -85,7 +85,8 @@ function applyVorlage(vorlage) {
   document.querySelectorAll('#farbwunsch-drop .checkdrop-tristate').forEach((item) => {
     const value = item.dataset.value;
     item.dataset.state = s.farben?.include?.includes(value) ? 'include'
-      : s.farben?.exclude?.includes(value) ? 'exclude' : 'neutral';
+      : s.farben?.exclude?.includes(value) ? 'exclude'
+        : s.farben?.any?.includes(value) ? 'any' : 'neutral';
   });
   updateFarbwunschLabel();
   auswahlStallionTagFilter.setSelection(s.tags?.include, s.tags?.exclude);
@@ -102,7 +103,7 @@ function currentVorlageSettings() {
       mix: auswahlStallionBreedFilter.getAllowedMix(),
     },
     schwerpunkt, sortMode, comboSecond, comboWeight,
-    farben: { include: selectedFarbwuensche(), exclude: selectedFarbausschluesse() },
+    farben: { include: selectedFarbwuensche(), any: selectedFarbalternativen(), exclude: selectedFarbausschluesse() },
     tags: { include: auswahlStallionTagFilter.getSelected(), exclude: auswahlStallionTagFilter.getExcluded() },
     owner: document.querySelector('#hengst-besitzer-select').value,
   };
