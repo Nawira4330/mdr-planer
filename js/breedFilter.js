@@ -75,7 +75,12 @@ function escapeHtmlBreed(str) {
 // Rassen-Filter zu übernehmen) - überschreibt dann die sonst übliche
 // APH-Standardauswahl. Nur die Erstbefüllung wird davon beeinflusst, spätere
 // manuelle Änderungen bleiben unangetastet.
-function createBreedFilter(rootEl, { onChange, initialSelection } = {}) {
+//
+// bulkButtons: zeigt oben in der Liste "Alle anwählen"/"Alle abwählen".
+// keepUnavailable: per setSelection() vorgegebene Rassen bleiben auch dann
+// gesetzt, wenn die aktuelle Pferdeliste sie nicht enthält (Vorlagen im
+// Zuchtplaner - sonst würde aus "nur Rasse X" stillschweigend "Alle").
+function createBreedFilter(rootEl, { onChange, initialSelection, bulkButtons = false, keepUnavailable = false } = {}) {
   const toggle = rootEl.querySelector('.checkdrop-toggle');
   const panel = rootEl.querySelector('.checkdrop-panel');
   let breeds = [];
@@ -85,10 +90,6 @@ function createBreedFilter(rootEl, { onChange, initialSelection } = {}) {
   let mixBreeds = []; // Rassen, die in den Mischungen der geladenen Rasselosen vorkommen
   let allowedMix = new Set();
   let initialized = false;
-  // Festgesetzte Rasse (siehe setSelection): bleibt eingeschlossen und laesst
-  // sich weder abwaehlen noch ausschliessen.
-  let locked = null;
-  let lockedHint = '';
 
   const stateOf = (b) => (selected.has(b) ? 'include' : excluded.has(b) ? 'exclude' : 'neutral');
 
@@ -99,11 +100,13 @@ function createBreedFilter(rootEl, { onChange, initialSelection } = {}) {
       return;
     }
     panel.innerHTML = '<div class="checkdrop-empty">Klick = nur diese, zweiter Klick = ausschließen</div>' +
-      (locked ? `<div class="checkdrop-empty">${escapeHtmlBreed(lockedHint)}</div>` : '') + breeds.map((b) => {
+      (bulkButtons ? `<div class="checkdrop-bulk">
+        <button type="button" class="btn secondary" data-bulk="all">Alle anwählen</button>
+        <button type="button" class="btn secondary" data-bulk="none">Alle abwählen</button>
+      </div>` : '') + breeds.map((b) => {
       const isRasselos = b === RASSELOS_LABEL;
       const state = stateOf(b);
-      const isLocked = b === locked;
-      let html = `<div class="checkdrop-item checkdrop-tristate${isLocked ? ' checkdrop-locked' : ''}" data-value="${escapeHtmlBreed(b)}" data-state="${state}"${isLocked ? ` data-locked="true" aria-disabled="true" title="${escapeHtmlBreed(lockedHint)}"` : ''} role="button" tabindex="0">
+      let html = `<div class="checkdrop-item checkdrop-tristate" data-value="${escapeHtmlBreed(b)}" data-state="${state}" role="button" tabindex="0">
         <span class="tristate-box"></span><span>${escapeHtmlBreed(b)}</span>
       </div>`;
       // Schwellenwert/erlaubte Mix-Rassen gelten nur, solange "Rasselos"
@@ -131,7 +134,6 @@ function createBreedFilter(rootEl, { onChange, initialSelection } = {}) {
   // der Schlagwort-Filter und die Farbwünsche im Zuchtplaner).
   function cycle(item) {
     const b = item.dataset.value;
-    if (b === locked) return; // festgesetzte Rasse bleibt eingeschlossen
     const state = stateOf(b);
     selected.delete(b);
     excluded.delete(b);
@@ -143,6 +145,17 @@ function createBreedFilter(rootEl, { onChange, initialSelection } = {}) {
 
   // Delegiert auf das Panel (render() baut den Inhalt bei jeder Änderung neu).
   panel.addEventListener('click', (e) => {
+    // render() ersetzt den Inhalt - ohne stopPropagation hielte der
+    // document-Handler unten das Klickziel für "außerhalb" und schlösse die Liste.
+    e.stopPropagation();
+    const bulk = e.target.closest('[data-bulk]');
+    if (bulk) {
+      selected = new Set(bulk.dataset.bulk === 'all' ? breeds : []);
+      excluded = new Set();
+      render();
+      if (onChange) onChange();
+      return;
+    }
     const item = e.target.closest('.checkdrop-tristate');
     if (item) cycle(item);
   });
@@ -195,7 +208,8 @@ function createBreedFilter(rootEl, { onChange, initialSelection } = {}) {
     // Neuladen) bleiben bereits getroffene Haekchen erhalten, nur nicht
     // mehr vorhandene Rassen fallen aus der Auswahl.
     setHorses(horses) {
-      breeds = [...new Set((horses || []).map((h) => h.breed).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'de'));
+      const kept = keepUnavailable ? [...selected, ...excluded] : [];
+      breeds = [...new Set([...(horses || []).map((h) => h.breed).filter(Boolean), ...kept])].sort((a, b) => a.localeCompare(b, 'de'));
       mixBreeds = [...new Set((horses || []).filter((h) => h.breed === RASSELOS_LABEL).flatMap(rasselosMixBreeds))]
         .sort((a, b) => a.localeCompare(b, 'de'));
       allowedMix = new Set([...allowedMix].filter((m) => mixBreeds.includes(m)));
@@ -215,23 +229,20 @@ function createBreedFilter(rootEl, { onChange, initialSelection } = {}) {
       } else {
         selected = new Set([...selected].filter((b) => breeds.includes(b)));
         excluded = new Set([...excluded].filter((b) => breeds.includes(b)));
-        if (locked && !breeds.includes(locked)) { locked = null; lockedHint = ''; }
       }
       render();
     },
-    // Setzt die Auswahl von aussen neu (z.B. Partner-Rasse = Rasse des gewaehlten
-    // Pferds): nur die uebergebenen Rassen (soweit vorhanden) sind eingeschlossen,
-    // alle anderen neutral. Mit lock (Rasse) laesst sich diese Rasse danach nicht
-    // mehr abwaehlen/ausschliessen - weitere Rassen bleiben frei dazu waehlbar.
-    // Ohne lock (null) ist alles wieder frei aenderbar. Ruft onChange NICHT auf
-    // (der Aufrufer rendert ohnehin selbst neu).
-    setSelection(list, { lock = null, hint = '' } = {}) {
-      selected = new Set((list || []).filter((b) => breeds.includes(b)));
-      excluded = new Set();
-      locked = lock && selected.has(lock) ? lock : null;
-      lockedHint = locked ? hint : '';
-      rasselosThreshold = '';
-      allowedMix = new Set();
+    // Setzt die Auswahl von außen neu (Partner-Rasse = Rasse des gewählten
+    // Pferds bzw. eine gespeicherte Vorlage) - alles Übrige wird neutral.
+    // Alles bleibt danach frei änderbar. Ruft onChange NICHT auf (der Aufrufer
+    // rendert ohnehin selbst neu).
+    setSelection(list, { exclude = [], threshold = '', mix = [] } = {}) {
+      const known = (b) => keepUnavailable || breeds.includes(b);
+      selected = new Set((list || []).filter(known));
+      excluded = new Set((exclude || []).filter(known));
+      breeds = [...new Set([...breeds, ...selected, ...excluded])].sort((a, b) => a.localeCompare(b, 'de'));
+      rasselosThreshold = threshold || '';
+      allowedMix = new Set(mix || []);
       initialized = true;
       render();
     },
@@ -257,6 +268,9 @@ function createBreedFilter(rootEl, { onChange, initialSelection } = {}) {
     },
     getAllowedMix() {
       return [...allowedMix];
+    },
+    getThreshold() {
+      return rasselosThreshold;
     },
   };
 }

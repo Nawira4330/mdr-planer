@@ -149,6 +149,26 @@
           Hengst A steht trotz niedrigerer Prozentzahl vorne, weil er eine Schwäche mehr behebt - das zählt immer mehr als beliebig viele zusätzlich gehaltene Stärken.
         </div>
       </details>
+      <fieldset id="vorlagen-fieldset" hidden>
+        <legend>Vorlage</legend>
+        <div class="vorlage-row">
+          <div>
+            <label for="vorlage-select">Vorlage auswählen</label>
+            <select id="vorlage-select"><option value="">Keine Vorlage (Standard)</option></select>
+          </div>
+          <div>
+            <label for="vorlage-name">Aktuelle Auswahl speichern als</label>
+            <input type="text" id="vorlage-name" maxlength="60" placeholder="Name der Vorlage" />
+          </div>
+          <button type="button" id="vorlage-save-btn" class="btn secondary">💾 Speichern</button>
+        </div>
+        <p class="muted small" style="margin-bottom:0;">
+          Gespeichert werden Partner-Rassen, Schwerpunkt, Sortierung, Farbwünsche,
+          Schlagwörter und Besitzer-Filter. Bearbeiten, löschen und Standard-Vorlage
+          festlegen: <a href="https://nawira4330.github.io/mdr-datenbank/einstellungen.html#zuchtplaner-vorlagen" target="_blank" rel="noopener">Einstellungen der Pferdedatenbank ↗</a>
+          <span id="vorlage-status"></span>
+        </p>
+      </fieldset>
       <fieldset>
         <legend>Richtung</legend>
         <div class="form-grid">
@@ -249,5 +269,6 @@
   <script src="js/breedFilter.js"></script>
   <script src="js/tagFilter.js"></script>
   <script src="js/zuchtplaner.js"></script>
+  <script src="js/vorlagen.js"></script>
 </body>
 </html>

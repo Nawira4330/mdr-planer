@@ -29,6 +29,14 @@ const TYPE_META = {
 // (lokale Zeit, kein Zeitzonen-Suffix).
 const CHANGELOG = [
   {
+    date: '2026-12-14T12:00', type: 'feature', title: 'Zuchtplaner: Vorlagen und freie Partner-Rassenwahl',
+    points: [
+      'Verpaarungsratgeber: alle Partner-Rassen lassen sich an- und abwählen (auch die Rasse des gewählten Pferds), dazu "Alle anwählen" / "Alle abwählen"',
+      'Vorlagen für Partner-Rassen, Schwerpunkt, Sortierung, Farbwünsche, Schlagwörter und Besitzer: im Zuchtplaner auswählen und speichern, in den Einstellungen der Pferdedatenbank anlegen, bearbeiten, löschen und eine Standard-Vorlage festlegen (nur mit Anmeldung)',
+      'Die Auswahllisten für Rassen und Schlagwörter bleiben beim Anklicken jetzt offen',
+    ],
+  },
+  {
     date: '2026-09-29T20:00', type: 'feature', title: 'Zuchtplaner: Farben und Schlagwörter ausschließen, erlaubte Rassen bei Rasselos',
     points: [
       'Farbwünsche im Verpaarungsratgeber: ein zweiter Klick auf eine Farbe schließt sie aus (rotes ✕) - Kandidaten, die diese Farbe selbst tragen, fallen aus der Liste. Ein dritter Klick hebt es wieder auf, Wünsche und Ausschlüsse lassen sich kombinieren',

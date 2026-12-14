@@ -60,6 +60,7 @@ function createTagFilter(rootEl, { onChange } = {}) {
 
   // Delegiert auf das Panel (render() baut den Inhalt bei jeder Änderung neu).
   panel.addEventListener('click', (e) => {
+    e.stopPropagation(); // sonst schließt sich die Liste nach jedem Klick (siehe js/breedFilter.js)
     const item = e.target.closest('.checkdrop-tristate');
     if (item) cycle(item);
   });
@@ -96,6 +97,12 @@ function createTagFilter(rootEl, { onChange } = {}) {
   render();
 
   return {
+    // Setzt die Auswahl von außen (Vorlagen im Zuchtplaner), ohne onChange.
+    setSelection(include, exclude) {
+      selected = new Set((include || []).filter((v) => options.includes(v)));
+      excluded = new Set((exclude || []).filter((v) => options.includes(v)));
+      render();
+    },
     matches(horse) {
       const tags = horse.tags || [];
       const hit = (v) => (v === TAG_FILTER_NONE ? !tags.length : tags.some((t) => t.label === v));

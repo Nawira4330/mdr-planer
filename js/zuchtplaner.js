@@ -97,6 +97,8 @@ async function init() {
   auswahlStallionBreedFilter = createBreedFilter(document.querySelector('#auswahl-stallion-breed-drop'), {
     onChange: renderBestMatches,
     initialSelection: () => defaultBreeds,
+    bulkButtons: true,
+    keepUnavailable: true,
   });
   auswahlStallionTagFilter = createTagFilter(document.querySelector('#auswahl-stallion-tag-drop'), { onChange: renderBestMatches });
   document.querySelector('#stallion-parse-btn').addEventListener('click', onStallionParse);
@@ -125,6 +127,7 @@ async function init() {
     renderBestMatches();
   });
   wireFarbwunschDropdown();
+  wireVorlagen();
   document.addEventListener('click', onDecksprungClick);
   await initAuthStatus();
   // loadVerpaarungLogEnabled/loadDefaultBreeds sind voneinander unabhängig
@@ -133,12 +136,13 @@ async function init() {
   // beschleunigen"). ensureHorsesLoaded() braucht defaultBreeds aber
   // zuverlässig VOR seinem eigenen ersten Lauf (siehe initialSelection in
   // createBreedFilter), bleibt deshalb bewusst danach.
-  await Promise.all([loadVerpaarungLogEnabled(), loadDefaultBreeds()]);
+  await Promise.all([loadVerpaarungLogEnabled(), loadDefaultBreeds(), loadVorlagen()]);
   // Lädt die Pferdeliste wieder direkt beim Seitenaufruf (Nutzerwunsch
   // 2026-09-09 - zurück vom bisherigen Lazy-Load bei der ersten Eingabe in
   // eines der beiden Namens-Suchfelder, siehe ensureHorsesLoaded/
   // loadHorses weiter unten).
   await ensureHorsesLoaded();
+  applyDefaultVorlage();
   activateTabFromUrl();
   wireHorsesAutoRefresh(refreshHorses);
 }
@@ -285,12 +289,7 @@ function wireFarbwunschDropdown() {
 
   function cycle(item) {
     item.dataset.state = TRISTATE_CYCLE[item.dataset.state] || 'neutral';
-    const wanted = selectedFarbwuensche().length;
-    const excluded = selectedFarbausschluesse().length;
-    const parts = [];
-    if (wanted) parts.push(`${wanted} gewünscht`);
-    if (excluded) parts.push(`${excluded} ausgeschlossen`);
-    toggle.textContent = parts.length ? parts.join(', ') : 'Alle';
+    updateFarbwunschLabel();
     renderBestMatches();
   }
   panel.addEventListener('click', (e) => {
@@ -304,6 +303,15 @@ function wireFarbwunschDropdown() {
     e.preventDefault();
     cycle(item);
   });
+}
+
+function updateFarbwunschLabel() {
+  const wanted = selectedFarbwuensche().length;
+  const excluded = selectedFarbausschluesse().length;
+  const parts = [];
+  if (wanted) parts.push(`${wanted} gewünscht`);
+  if (excluded) parts.push(`${excluded} ausgeschlossen`);
+  document.querySelector('#farbwunsch-drop .checkdrop-toggle').textContent = parts.length ? parts.join(', ') : 'Alle';
 }
 
 // Neutral -> gewünscht -> ausgeschlossen -> neutral.
@@ -840,19 +848,28 @@ async function renderBestMatches() {
 
   fillOwnerSelect('#hengst-besitzer-select', candidatePool);
   auswahlStallionBreedFilter.setHorses(candidatePool);
-  // Partner-Rasse: bei jedem neu gewaehlten Pferd (oder Richtungswechsel) ist
-  // zunaechst NUR dessen Rasse eingeschlossen (Nutzerwunsch 2026-10-14). Sie
-  // laesst sich nicht abwaehlen, ausser bei Rasselos; weitere Rassen kann man
-  // frei dazunehmen. Spaetere Aenderungen am Filter bleiben bis zur naechsten
-  // Pferdeauswahl erhalten.
+  // Partner-Rasse: bei jedem neu gewählten Pferd (oder Richtungswechsel) ist
+  // zunächst dessen Rasse vorausgewählt - bzw. die Rassen der aktiven Vorlage.
+  // Alle Rassen lassen sich frei an- und abwählen; Änderungen am Filter bleiben
+  // bis zur nächsten Pferdeauswahl erhalten.
   const partnerSeedKey = `${richtung}|${primary.id ?? primary.name}|${primary.breed ?? ''}`;
   if (partnerSeedKey !== lastPartnerSeedKey) {
     lastPartnerSeedKey = partnerSeedKey;
-    const isRasselos = primary.breed === 'Rasselos';
-    auswahlStallionBreedFilter.setSelection(primary.breed ? [primary.breed] : [], {
-      lock: isRasselos ? null : primary.breed,
-      hint: `Rasse ${isHengstRichtung ? 'des Hengstes' : 'der Stute'} - nur bei Rasselos abwählbar`,
-    });
+    const vorlageBreeds = activeVorlage?.settings?.breeds;
+    if (vorlageBreeds) {
+      auswahlStallionBreedFilter.setSelection(vorlageBreeds.include, {
+        exclude: vorlageBreeds.exclude, threshold: vorlageBreeds.rasselos, mix: vorlageBreeds.mix,
+      });
+    } else {
+      auswahlStallionBreedFilter.setSelection(primary.breed ? [primary.breed] : []);
+    }
+  }
+  // Besitzer aus der Vorlage erst setzen, wenn die Auswahlliste befüllt ist.
+  if (pendingVorlageOwner !== null) {
+    const ownerSelect = document.querySelector('#hengst-besitzer-select');
+    const exists = [...ownerSelect.options].some((o) => o.value === pendingVorlageOwner);
+    ownerSelect.value = exists ? pendingVorlageOwner : '';
+    pendingVorlageOwner = null;
   }
   const besitzerFilter = document.querySelector('#hengst-besitzer-select').value;
   const filteredCandidates = candidatePool
