@@ -31,7 +31,7 @@ const CHANGELOG = [
   {
     date: '2026-12-14T18:00', type: 'update', title: 'Zuchtplaner-Vorlagen: erlaubte Rassen bei Rasselos',
     points: [
-      'In den Einstellungen der Pferdedatenbank lässt sich bei einer Vorlage jetzt angeben, welche Rassen im Mix eines Rasselosen vorkommen dürfen (erscheint, wenn "Rasselos" auf ✓ steht)',
+      'In den Einstellungen der Pferdedatenbank lässt sich bei einer Vorlage jetzt angeben, welche Rassen im Mix eines Rasselosen vorkommen dürfen',
       'Bugfix: kam keine der erlaubten Rassen unter den Kandidaten vor, wurden fälschlich alle Rasselosen angezeigt',
     ],
   },

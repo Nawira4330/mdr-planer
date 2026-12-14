@@ -111,7 +111,9 @@ function createBreedFilter(rootEl, { onChange, initialSelection, bulkButtons = f
       </div>`;
       // Schwellenwert/erlaubte Mix-Rassen gelten nur, solange "Rasselos"
       // eingeschlossen ist (bei ausgeschlossen/neutral ohne Wirkung).
-      if (isRasselos && state === 'include') {
+      // Ohne ausgewählte Rasse (= alle) können sie aus einer Vorlage gesetzt
+      // sein - dann ebenfalls zeigen, damit nichts unsichtbar filtert.
+      if (isRasselos && (state === 'include' || (state === 'neutral' && !selected.size && hasRasselosRules()))) {
         html += `<select class="rasselos-threshold" style="margin:0 0 0.3rem 1.6rem; width:calc(100% - 1.6rem);">
           ${RASSELOS_THRESHOLDS.map((t) => `<option value="${t.value}"${t.value === rasselosThreshold ? ' selected' : ''}>${escapeHtmlBreed(t.label)}</option>`).join('')}
         </select>`;
@@ -139,6 +141,7 @@ function createBreedFilter(rootEl, { onChange, initialSelection, bulkButtons = f
     excluded.delete(b);
     if (state === 'neutral') selected.add(b);
     else if (state === 'include') excluded.add(b);
+    if (b === RASSELOS_LABEL && state === 'include') clearRasselosRules();
     render();
     if (onChange) onChange();
   }
@@ -152,6 +155,7 @@ function createBreedFilter(rootEl, { onChange, initialSelection, bulkButtons = f
     if (bulk) {
       selected = new Set(bulk.dataset.bulk === 'all' ? breeds : []);
       excluded = new Set();
+      if (bulk.dataset.bulk === 'none') clearRasselosRules();
       render();
       if (onChange) onChange();
       return;
@@ -174,13 +178,23 @@ function createBreedFilter(rootEl, { onChange, initialSelection, bulkButtons = f
       if (onChange) onChange();
     } else if (t.matches && t.matches('.rasselos-threshold')) {
       rasselosThreshold = t.value;
+      updateToggleLabel();
       if (onChange) onChange();
     }
   });
 
+  function hasRasselosRules() {
+    return Boolean(rasselosThreshold) || allowedMix.size > 0;
+  }
+
+  function clearRasselosRules() {
+    rasselosThreshold = '';
+    allowedMix = new Set();
+  }
+
   function updateToggleLabel() {
     if (!selected.size && !excluded.size) {
-      toggle.textContent = 'Alle';
+      toggle.textContent = hasRasselosRules() ? 'Alle (Rasselose eingeschränkt)' : 'Alle';
       toggle.removeAttribute('title');
       return;
     }
@@ -251,8 +265,8 @@ function createBreedFilter(rootEl, { onChange, initialSelection, bulkButtons = f
     matches(horse) {
       const breed = horse.breed;
       if (breed && excluded.has(breed)) return false;
-      if (!selected.size) return true; // keine Einschließen-Auswahl -> alles übrige zeigen
-      if (!breed || !selected.has(breed)) return false;
+      // keine Einschließen-Auswahl -> alles übrige zeigen
+      if (selected.size && (!breed || !selected.has(breed))) return false;
       if (breed === RASSELOS_LABEL) {
         if (!matchesRasselosThreshold(horse.purebred_pct, rasselosThreshold)) return false;
         if (allowedMix.size) {
