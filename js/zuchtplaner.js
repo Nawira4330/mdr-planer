@@ -862,12 +862,15 @@ async function renderBestMatches() {
   if (partnerSeedKey !== lastPartnerSeedKey) {
     lastPartnerSeedKey = partnerSeedKey;
     const vorlageBreeds = activeVorlage?.settings?.breeds;
-    if (vorlageBreeds) {
+    if (vorlageBreeds && !vorlageBreeds.auto) {
       auswahlStallionBreedFilter.setSelection(vorlageBreeds.include, {
         exclude: vorlageBreeds.exclude, threshold: vorlageBreeds.rasselos, mix: vorlageBreeds.mix,
       });
     } else {
-      auswahlStallionBreedFilter.setSelection(primary.breed ? [primary.breed] : []);
+      // "auto" mit Rasselos-Vorgaben: Rasse des Pferds plus passende Rasselose.
+      const list = primary.breed ? [primary.breed] : [];
+      if (vorlageBreeds && list.length && !list.includes('Rasselos')) list.push('Rasselos');
+      auswahlStallionBreedFilter.setSelection(list, { threshold: vorlageBreeds?.rasselos, mix: vorlageBreeds?.mix });
     }
   }
   // Besitzer aus der Vorlage erst setzen, wenn die Auswahlliste befüllt ist.

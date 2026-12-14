@@ -8,6 +8,7 @@
 //
 // settings = {
 //   breeds: null (= Rasse des gewählten Pferds)
+//           | { auto: true, rasselos, mix } (= dazu Rasselose mit Vorgaben)
 //           | { include: [], exclude: [], rasselos: '', mix: [] },
 //   schwerpunkt, sortMode, comboSecond, comboWeight,
 //   farben: { include: [], any: [], exclude: [] }, tags: { include: [], exclude: [] },
