@@ -49,14 +49,13 @@ function matchesRasselosThreshold(pct, threshold) {
 }
 
 // "50.00% Knabstrupper, 25% American Paint Horse" -> ['Knabstrupper',
-// 'American Paint Horse']; leer/unbekannt -> [].
+// 'American Paint Horse']; leer/unbekannt -> []. Ältere Einträge haben die
+// Anteile ohne Komma hintereinander ("6.25 % Appaloosa 93.75 % American Paint
+// Horse") - deshalb jeden "Anteil %"-Abschnitt einzeln lesen.
 function rasselosMixBreeds(horse) {
-  const text = horse?.breed_composition;
-  if (!text) return [];
-  return text.split(',')
-    .map((part) => part.trim().match(/^[\d.,]+\s*%\s+(.+)$/))
-    .filter(Boolean)
-    .map((m) => m[1].trim());
+  return [...String(horse?.breed_composition || '').matchAll(/\d[\d.,]*\s*%\s*([^%,;\d]+)/g)]
+    .map((m) => m[1].trim())
+    .filter(Boolean);
 }
 
 function escapeHtmlBreed(str) {
@@ -257,7 +256,8 @@ function createBreedFilter(rootEl, { onChange, initialSelection, bulkButtons = f
       excluded = new Set((exclude || []).filter(known));
       breeds = [...new Set([...breeds, ...selected, ...excluded])].sort((a, b) => a.localeCompare(b, 'de'));
       rasselosThreshold = threshold || '';
-      allowedMix = new Set(mix || []);
+      // Vorlagen können noch zusammengeklebte Namen mit "%" enthalten.
+      allowedMix = new Set((mix || []).filter((m) => !m.includes('%')));
       mixBreeds = [...new Set([...mixBreeds, ...allowedMix])].sort((a, b) => a.localeCompare(b, 'de'));
       initialized = true;
       render();

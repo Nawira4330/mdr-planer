@@ -29,6 +29,12 @@ const TYPE_META = {
 // (lokale Zeit, kein Zeitzonen-Suffix).
 const CHANGELOG = [
   {
+    date: '2026-12-15T09:00', type: 'bugfix', title: 'Rasselos: Häkchenliste zeigt nur noch Rassen',
+    points: [
+      'Bei einigen Pferden standen die Rasseanteile ohne Komma hintereinander - dadurch tauchten Einträge mit Prozentzahlen in der Liste auf, und diese Pferde wurden beim Filtern nach erlaubten Rassen nicht richtig erkannt',
+    ],
+  },
+  {
     date: '2026-12-14T18:00', type: 'update', title: 'Zuchtplaner-Vorlagen: erlaubte Rassen bei Rasselos',
     points: [
       'In den Einstellungen der Pferdedatenbank lässt sich bei einer Vorlage jetzt angeben, welche Rassen im Mix eines Rasselosen vorkommen dürfen',
