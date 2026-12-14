@@ -725,6 +725,10 @@ function estimateFoalEmpirical(mare, stallion, deviations) {
 // muss dann mindestens eine rezessive fl-Kopie geerbt haben, auch wenn es
 // selbst nicht sichtbar Flaxen ist.
 const COLOR_WISH_OPTIONS = [
+  // Sammel-Wunsch (Nutzerwunsch): irgendeine Scheckung, egal welche oder wie
+  // kombiniert - eines der genannten Gene oder "Pinto" als Fellfarben-Angabe
+  // (lässt sich keinem einzelnen Gen zuordnen, siehe js/parser.js).
+  { label: 'Scheckung', anyOf: ['Overo', 'Tobiano', 'Sabino', 'Splashed'], phenotype: /\bpinto\b/i },
   { label: 'Overo', locus: 'Overo', allele: 'O' },
   // Tobiano/Sabino: Groß-/Kleinschreibung MUSS exakt der Rohdaten aus der
   // DB entsprechen ("TO"/"SB", komplett großgeschrieben) - anders als
@@ -824,13 +828,24 @@ function hasFlaxenTrait(horse, byNameMap, childrenByParentName) {
 // Pferd mit "Roan Sabino"-Fellfarbe traf dadurch IMMER zu, unabhängig vom
 // tatsächlich gesuchten Merkmal, und machte den Filter effektiv wirkungslos.
 function colorWishPossible(candidate, wish, flaxenLookup, flaxenChildrenByName) {
+  if (wish.anyOf) {
+    return wish.phenotype.test(`${candidate.coat_color || ''} ${candidate.notes || ''}`)
+      || wish.anyOf.some((label) => colorWishPossible(
+        candidate, COLOR_WISH_OPTIONS.find((o) => o.label === label), flaxenLookup, flaxenChildrenByName,
+      ));
+  }
   if (wish.locus === 'Flaxen') {
     return wish.viaParent ? hasFlaxenTrait(candidate, flaxenLookup, flaxenChildrenByName) : isVisiblyFlaxen(candidate);
   }
   const genes = presentGenesSummary(candidate.colors, candidate.coat_color, candidate.notes, candidate.name, candidate.color_gene_overrides);
   const entries = genes.filter((g) => g.locus === wish.locus);
   if (!entries.length) return false;
-  if (!wish.homozygousOnly) return entries.some((e) => e.alleles.includes(wish.allele));
+  // KIT ohne Rücksicht auf Groß-/Kleinschreibung: getestete Werte liefern
+  // "TO"/"SB", von Hand bestätigte (color_gene_overrides) dagegen "To"/"Sb".
+  const has = (alleles) => (wish.locus === 'KIT'
+    ? alleles.toLowerCase().includes(wish.allele.toLowerCase())
+    : alleles.includes(wish.allele));
+  if (!wish.homozygousOnly) return entries.some((e) => has(e.alleles));
   return entries.some((e) => {
     const tokens = e.alleles.match(/../g) || [];
     return tokens.filter((t) => t === wish.allele).length >= 2;

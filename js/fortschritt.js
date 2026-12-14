@@ -29,6 +29,13 @@ const TYPE_META = {
 // (lokale Zeit, kein Zeitzonen-Suffix).
 const CHANGELOG = [
   {
+    date: '2026-12-14T16:00', type: 'feature', title: 'Zuchtplaner: Farbwunsch "Scheckung"',
+    points: [
+      'Neuer Farbwunsch "Scheckung" - trifft auf Overo, Tobiano, Sabino, Splashed White oder Pinto zu, egal in welcher Kombination (2. Klick = ausschließen); auch in den Vorlagen wählbar',
+      'Farbwünsche Tobiano und Sabino erkennen jetzt auch von Hand bestätigte Gene',
+    ],
+  },
+  {
     date: '2026-12-14T12:00', type: 'feature', title: 'Zuchtplaner: Vorlagen und freie Partner-Rassenwahl',
     points: [
       'Verpaarungsratgeber: alle Partner-Rassen lassen sich an- und abwählen (auch die Rasse des gewählten Pferds), dazu "Alle anwählen" / "Alle abwählen"',
